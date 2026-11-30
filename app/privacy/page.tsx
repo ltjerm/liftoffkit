@@ -16,6 +16,7 @@ export default function Privacy() {
       <ul>
         <li><strong>The URL you submit.</strong> We visit that public web page, read its content, and take screenshots of it to build your kit.</li>
         <li><strong>Checkout details.</strong> Your email address and payment information are entered on Stripe&apos;s checkout page. We receive your email address, the URL, the tier you bought, and the payment status. We do not receive or store your card number.</li>
+        <li><strong>Free preview signups.</strong> When you request a free preview, we receive your email address and the URL you submitted. We store them with our payment processor, Stripe, as a customer record so we can count signups and connect a later purchase to your preview.</li>
         <li><strong>Messages you send us,</strong> such as support emails.</li>
         <li><strong>Basic technical data</strong> that our hosting provider records when you visit the site, such as IP address, browser type, and request logs.</li>
       </ul>

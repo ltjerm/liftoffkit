@@ -80,6 +80,7 @@ export default function Home() {
               </p>
               <div className="rise" style={d(5)}><UrlForm /></div>
               <ul className="hero-facts rise" style={d(6)}>
+                <li><strong>Free</strong> preview</li>
                 <li><strong>$29</strong> one-time</li>
                 <li>No subscription</li>
                 <li>Delivered as a ZIP</li>
@@ -294,8 +295,8 @@ export default function Home() {
             </div>
             <div className="cta-copy">
               <h2>Ship the launch,<br /><em>not the busywork.</em></h2>
-              <p>Paste your URL to get started. Your kit is built from your live site.</p>
-              <UrlForm buttonLabel="Get your kit" />
+              <p>Paste your URL for a free preview. Your kit is built from your live site.</p>
+              <UrlForm />
             </div>
           </div>
         </section>
