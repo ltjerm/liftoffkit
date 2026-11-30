@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { URL_KEY, isValidHttpUrl, normalize, startCheckout } from "./checkout";
 
 type Props = { pricingHref?: string; buttonLabel?: string; className?: string };
@@ -30,6 +30,14 @@ export default function UrlForm({ pricingHref = "#pricing", buttonLabel = "Get f
     } catch { setError("Preview failed — please try again."); }
     setBusy(false);
   }
+
+  // Coming back from Stripe Checkout via the back button can restore this page from bfcache with
+  // `paying` still true; reset it so the Unlock button works again.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) setPaying(false); };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   async function unlock() {
     setPaying(true); setError(null);

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { buildPreview, decode, fetchLite, parseHtml } from "../lib/preview.js";
 import { getLLM } from "../lib/providers/llm.js";
 import { isEmail } from "../lib/signups.js";
+import { assertSafeUrl, isPrivateIp } from "../lib/ssrf.js";
 
 const html = `<!doctype html><html><head><title>Acme Notes &amp; Docs | Fast notes</title>
 <meta name="description" content="Acme turns meeting chatter into tidy notes.">
@@ -26,6 +27,9 @@ assert.ok(isEmail("a@b.co") && !isEmail("nope") && !isEmail("a@b"));
 const p = await buildPreview(s, { name: "stub", available: false, json: async () => null });
 assert.ok(p.headlines.length >= 1 && p.subhead && p.tagline && p.locked.length > 3);
 assert.equal(p.source, "template");
+for (const ip of ["::ffff:7f00:1", "::ffff:a9fe:a9fe", "::ffff:127.0.0.1", "::ffff:0:7f00:1", "::7f00:1", "0:0:0:0:0:ffff:a00:1", "::1"]) assert.ok(isPrivateIp(ip), `${ip} must be private`);
+assert.ok(!isPrivateIp("::ffff:808:808") && !isPrivateIp("2606:4700::1111"), "public v6 stays public");
+for (const u of ["http://[::ffff:127.0.0.1]/", "http://[::ffff:169.254.169.254]/latest/meta-data", "http://[::ffff:7f00:1]/"]) await assert.rejects(assertSafeUrl(u), `${u} must be blocked`);
 console.log("offline parse/preview tests: ok");
 
 if (!process.argv.includes("--offline")) {
