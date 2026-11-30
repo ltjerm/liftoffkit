@@ -21,9 +21,32 @@ export function isPrivateIp(ip: string): boolean {
     if (v === "::" || v === "::1") return true;
     const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mapped) return isPrivateIp(mapped[1]);
+    // Embedded IPv4 in hex form (the URL parser turns [::ffff:127.0.0.1] into [::ffff:7f00:1]):
+    // IPv4-mapped ::ffff:0:0/96, IPv4-translated ::ffff:0:0:0/96 and deprecated IPv4-compatible ::/96.
+    const g = expandIPv6(v);
+    if (g) {
+      const zero = (n: number) => g.slice(0, n).every((x) => x === 0);
+      const embedded = (zero(5) && g[5] === 0xffff) || (zero(4) && g[4] === 0xffff && g[5] === 0) || zero(6);
+      if (embedded) return isPrivateIp([g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255].join("."));
+    }
     return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(v) || v.startsWith("64:ff9b:") || v.startsWith("2001:db8");
   }
   return true; // not an IP -> treat as unsafe
+}
+
+/** Expand an IPv6 literal (no zone id) into 8 numeric groups; null if it can't be parsed. */
+function expandIPv6(v: string): number[] | null {
+  let s = v;
+  const v4 = s.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (v4) { const b = v4.slice(1).map(Number); s = s.slice(0, v4.index) + ((b[0] << 8) | b[1]).toString(16) + ":" + ((b[2] << 8) | b[3]).toString(16); }
+  const parts = s.split("::");
+  if (parts.length > 2) return null;
+  const head = parts[0] ? parts[0].split(":") : [];
+  const tail = parts.length === 2 && parts[1] ? parts[1].split(":") : [];
+  const fill = parts.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0) return null;
+  const groups = [...head, ...Array(fill).fill("0"), ...tail].map((x) => parseInt(x, 16));
+  return groups.length === 8 && groups.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffff) ? groups : null;
 }
 
 /**

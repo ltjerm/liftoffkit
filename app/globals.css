@@ -2230,3 +2230,111 @@ section {
 .legal a { color: inherit; text-decoration: underline; }
 .legal-updated, .legal-back { font-family: var(--font-mono), monospace; font-size: 0.88rem; opacity: 0.75; }
 .legal-back { margin: 2.5rem 0 0; }
+
+/* ───────── Free preview ───────── */
+.url-form.preview-form {
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 36rem;
+}
+
+.preview-form > input[type="url"] {
+  border-bottom: 1px dashed var(--line);
+}
+
+.preview-form-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.preview-form input[type="email"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.75rem 0.8rem;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.preview-form input[type="email"]::placeholder {
+  color: #a39a8a;
+}
+
+@media (max-width: 480px) {
+  .preview-form-row {
+    flex-direction: column;
+  }
+}
+
+.preview-card {
+  max-width: 36rem;
+  margin: 1rem 0 0;
+  padding: 1.2rem 1.3rem 1.1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 5px 5px 0 var(--ink);
+  text-align: left;
+  color: var(--ink);
+  animation: rise 0.4s var(--ease-out) both;
+}
+
+.preview-kicker {
+  margin: 0 0 0.4rem;
+  color: var(--go);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.preview-headline {
+  margin: 0 0 0.45rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.preview-subhead {
+  margin: 0 0 0.9rem;
+  color: var(--ink-2);
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.preview-block {
+  margin: 0 0 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.preview-block p,
+.preview-block ul {
+  margin: 0.3rem 0 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.preview-block li {
+  margin: 0.2rem 0;
+}
+
+.preview-label {
+  color: var(--muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.preview-locked li {
+  color: var(--muted);
+}
+
+.preview-card .btn-block {
+  width: 100%;
+  margin: 0.2rem 0 0.6rem;
+}

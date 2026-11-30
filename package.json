@@ -9,7 +9,9 @@
     "kit": "tsx src/cli/kit.ts",
     "test:scrape": "tsx src/cli/test-scrape.ts",
     "worker": "tsx src/cli/worker.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "signups": "tsx src/cli/signups.ts",
+    "test:preview": "tsx src/cli/test-preview.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",

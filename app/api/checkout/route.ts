@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { getStripe, isTier, lineItem } from "../../../src/lib/billing";
 import { assertSafeUrl } from "../../../src/lib/ssrf";
+import { isEmail } from "../../../src/lib/signups";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   const stripe = getStripe();
   if (!stripe) return NextResponse.json({ error: "Checkout is not configured yet." }, { status: 503 });
-  let body: { url?: unknown; tier?: unknown };
+  let body: { url?: unknown; tier?: unknown; email?: unknown };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
   if (!isTier(body.tier)) return NextResponse.json({ error: "Unknown plan" }, { status: 400 });
   if (typeof body.url !== "string" || body.url.length > 500) return NextResponse.json({ error: "Enter a valid URL" }, { status: 400 });
@@ -16,7 +17,8 @@ export async function POST(req: Request) {
   catch { return NextResponse.json({ error: "That URL isn't reachable as a public website." }, { status: 400 }); }
 
   const origin = process.env.PUBLIC_BASE_URL || new URL(req.url).origin;
-  const meta = { app_url: appUrl, tier: body.tier };
+  const email = isEmail(body.email) ? body.email.trim() : undefined; // prefill from the free-preview signup
+  const meta = { app_url: appUrl, tier: body.tier, ...(email ? { source: "preview" } : {}) };
   let session;
   try {
   session = await stripe.checkout.sessions.create({
@@ -25,6 +27,7 @@ export async function POST(req: Request) {
     metadata: meta,
     payment_intent_data: { metadata: { ...meta, kit_status: "pending_payment" } },
     customer_creation: "always",
+    ...(email ? { customer_email: email } : {}),
     success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/#pricing`,
   });
