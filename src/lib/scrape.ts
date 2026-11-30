@@ -1,6 +1,7 @@
 import { chromium, type Browser, type Page } from "playwright-core";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { safeEvaluate } from "./safe-evaluate.js";
 import { assertSafeUrl, isPublicHost } from "./ssrf.js";
 
 export interface ScrapeResult {
@@ -87,8 +88,6 @@ export async function scrape(rawUrl: string, outDir: string, opts: { browser?: B
       userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36 LiftoffKitBot/0.1",
       acceptDownloads: false, serviceWorkers: "block",
     });
-    // tsx/esbuild injects __name() helpers into functions passed to page.evaluate; provide a no-op in the page.
-    await ctx.addInitScript("globalThis.__name = globalThis.__name || ((f) => f);");
     const page = await ctx.newPage();
     await guardPage(page, blocked);
     page.on("request", (r) => { if (r.resourceType() === "script") try { scriptHosts.add(new URL(r.url()).host + new URL(r.url()).pathname.slice(0, 40)); } catch {} });
@@ -104,7 +103,7 @@ export async function scrape(rawUrl: string, outDir: string, opts: { browser?: B
       if (await btn.isVisible({ timeout: 300 }).catch(() => false)) { await btn.click({ timeout: 1000 }).catch(() => {}); break; }
     }
 
-    const data = await page.evaluate(() => {
+    const data = await safeEvaluate(page, () => {
       const q = (s: string) => Array.from(document.querySelectorAll(s));
       const meta: Record<string, string> = {};
       q("meta").forEach((m) => {
@@ -155,28 +154,27 @@ export async function scrape(rawUrl: string, outDir: string, opts: { browser?: B
     // Screenshots: hero + scroll sections (desktop), then mobile.
     const hero = "shots/desktop-hero.png";
     await page.screenshot({ path: path.join(outDir, hero), timeout: 15000 }); screenshots.push(hero);
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    const height = await safeEvaluate(page, () => document.documentElement.scrollHeight);
     for (let i = 1; i <= 3 && i * 900 < height; i++) {
-      await page.evaluate((y) => window.scrollTo(0, y), i * 900);
+      await safeEvaluate(page, (y) => window.scrollTo(0, y), i * 900);
       await page.waitForTimeout(400);
       const p = `shots/desktop-section-${i}.png`;
       await page.screenshot({ path: path.join(outDir, p), timeout: 15000 }); screenshots.push(p);
     }
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await safeEvaluate(page, () => window.scrollTo(0, 0));
     const full = "shots/desktop-full.png";
     await page.screenshot({ path: path.join(outDir, full), fullPage: true, timeout: 20000 }).then(() => screenshots.push(full)).catch(() => {});
 
     const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", acceptDownloads: false });
-    await mctx.addInitScript("globalThis.__name = globalThis.__name || ((f) => f);");
     const mpage = await mctx.newPage();
     await guardPage(mpage, blocked);
     await mpage.goto(page.url(), { waitUntil: "domcontentloaded", timeout }).catch(() => {});
     await mpage.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => {});
     const mob = "shots/mobile-hero.png";
     await mpage.screenshot({ path: path.join(outDir, mob), timeout: 15000 }).then(() => screenshots.push(mob)).catch(() => {});
-    const mh = await mpage.evaluate(() => document.documentElement.scrollHeight).catch(() => 0);
+    const mh = await safeEvaluate(mpage, () => document.documentElement.scrollHeight).catch(() => 0);
     for (let i = 1; i <= 2 && i * 844 < mh; i++) {
-      await mpage.evaluate((y) => window.scrollTo(0, y), i * 844).catch(() => {});
+      await safeEvaluate(mpage, (y) => window.scrollTo(0, y), i * 844).catch(() => {});
       await mpage.waitForTimeout(400);
       const p = `shots/mobile-section-${i}.png`;
       await mpage.screenshot({ path: path.join(outDir, p), timeout: 15000 }).then(() => screenshots.push(p)).catch(() => {});

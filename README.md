@@ -4,6 +4,7 @@
 npm install
 npm run kit -- <url> [--out=dir] [--start=YYYY-MM-DD] [--company="Acme LLC"] [--email=you@x.com] [--law="the State of Colorado, USA"] [--scrape-only]
 npm run test:scrape            # SSRF guard tests + 5 real sites -> out/<site>/
+npm run test                  # page.evaluate vs a page that defines its own __name
 npm run typecheck
 ```
 
